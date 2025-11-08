@@ -18,12 +18,14 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "adc.h"
+#include "tim.h"
 #include "usart.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <stdio.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -44,6 +46,11 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
+uint32_t adcReading;
+volatile int cpm = 0; // volatile - zmienna ulotna
+volatile int incrementedVariable = 0;
+
+
 
 /* USER CODE END PV */
 
@@ -88,11 +95,27 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_USART2_UART_Init();
+  MX_ADC1_Init();
+  MX_TIM1_Init();
+  MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
 
-  int diode_prev = 0;
+  HAL_TIM_Base_Start_IT(&htim1); // _IT - w trybie przerwań, htim handler time im.
+  HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
+  TIM3->CCR1 = 500;
+
+
+
+
+
+
+
+
+
+  HAL_ADC_Start(&hadc1); // Zleca pomiar ADC, zaczyna mieżyc.
+
   int diode_pos = 0;
-  int last_operation = 1;
+
 //  HAL_GPIO_WritePin(DIODE_4_GPIO_Port, DIODE_4_Pin, GPIO_PIN_SET);
 
   void resetAllDiodes() {
@@ -104,14 +127,6 @@ int main(void)
   }
 
 
-  //	  --------------- LAB 1 ---------------
-  // Podłączenie zegara do portu GPIOA ( z manuala strona 151)
-  // RCC->IOPENR |= 1 << 0; // Przesunięcie bitowe w lewo o zero miejsc
-  // GPIOA->MODER |= 1 << 10;
-  // GPIOA->MODER &= ~(1<<11);
-  //	  --------------- LAB 1 ---------------
-
-
 
 
   /* USER CODE END 2 */
@@ -121,109 +136,41 @@ int main(void)
   while (1)
   {
 
-//	  if(HAL_GPIO_ReadPin(BLUE_BUTTON_GPIO_Port, BLUE_BUTTON_Pin) == GPIO_PIN_RESET) {
-//		  HAL_GPIO_WritePin(GREEN_LED_GPIO_Port, GREEN_LED_Pin, GPIO_PIN_SET);
-//	  } else {
-//		  HAL_GPIO_WritePin(GREEN_LED_GPIO_Port, GREEN_LED_Pin, GPIO_PIN_RESET);
+
+// Pulsowanie
+//	  for(int i = 0; i < 999; i++) {
+//		  TIM3->CCR1 = i;
+//		  HAL_Delay(5);
 //	  }
-	 if(HAL_GPIO_ReadPin(PLUS_BUTTON_GPIO_Port, PLUS_BUTTON_Pin) == GPIO_PIN_RESET) {
-		 if(last_operation != 1) {
-			 last_operation = 1;
-			 diode_prev = diode_pos;
-			 resetAllDiodes();
-			 diode_pos--;
-			 if(diode_pos < 0) {
-				 diode_pos = 4;
-			 }
-			 HAL_Delay(200);
-		 }
-
-	 }
-
-	 if(HAL_GPIO_ReadPin(MINUS_BUTTON_GPIO_Port, MINUS_BUTTON_Pin) == GPIO_PIN_RESET) {
-		 if(last_operation != 0) {
-			 last_operation = 0;
-			 diode_prev = diode_pos;
-			 resetAllDiodes();
-			 diode_pos++;
-			 if(diode_pos > 4) {
-				 diode_pos = 0;
-			 }
-			 HAL_Delay(200);
-		 }
-	 }
-
-
-	 if(HAL_GPIO_ReadPin(MINUS_BUTTON_GPIO_Port, MINUS_BUTTON_Pin) == GPIO_PIN_SET && HAL_GPIO_ReadPin(PLUS_BUTTON_GPIO_Port, PLUS_BUTTON_Pin) == GPIO_PIN_SET) {
-		 if(last_operation == 1) {
-			 diode_pos = diode_prev + 1;
-		 }
-		 if(last_operation == 0) {
-			 diode_pos = diode_prev - 1;
-		 }
-		 last_operation = -1;  
-
-		 if(diode_pos > 4) {
-							 diode_pos = 0;
-						 }
-		 if(diode_pos < 0) {
-							 diode_pos = 4;
-						 }
-		 switch(diode_pos) {
-			 case 0:
-				 HAL_GPIO_WritePin(DIODE_1_GPIO_Port, DIODE_1_Pin, GPIO_PIN_SET);
-				 break;
-			 case 1:
-				 HAL_GPIO_WritePin(DIODE_2_GPIO_Port, DIODE_2_Pin, GPIO_PIN_SET);
-				 break;
-			 case 2:
-				 HAL_GPIO_WritePin(DIODE_3_GPIO_Port, DIODE_3_Pin, GPIO_PIN_SET);
-				break;
-			 case 3:
-				 HAL_GPIO_WritePin(DIODE_4_GPIO_Port, DIODE_4_Pin, GPIO_PIN_SET);
-				break;
-			 case 4:
-				 HAL_GPIO_WritePin(DIODE_5_GPIO_Port, DIODE_5_Pin, GPIO_PIN_SET);
-				 break;
-			 default:
-				 resetAllDiodes();
-				 break;
-		 }
-	 }
+//	  for(int i = 999; i > 0; i--) {
+//	 		  TIM3->CCR1 = i;
+//	 		  HAL_Delay(5);
+//	 	  }
 
 
 
+	  HAL_ADC_PollForConversion(&hadc1, 100); // Referencja i Timeout jak będzie bez pomiaru
+	  adcReading = HAL_ADC_GetValue(&hadc1);
+//	  printf("adc: %lu \r\n", adcReading);
+	  printf("Clicks per second: %d \r\n", cpm);
+
+	  // 4096 / 5 = 819
+	  diode_pos = adcReading / 819;
+	  if (diode_pos > 4) diode_pos = 4;
+
+	  resetAllDiodes();
+	  switch (diode_pos) {
+	    case 0: HAL_GPIO_WritePin(DIODE_1_GPIO_Port, DIODE_1_Pin, GPIO_PIN_SET); break;
+	    case 1: HAL_GPIO_WritePin(DIODE_2_GPIO_Port, DIODE_2_Pin, GPIO_PIN_SET); break;
+	    case 2: HAL_GPIO_WritePin(DIODE_3_GPIO_Port, DIODE_3_Pin, GPIO_PIN_SET); break;
+	    case 3: HAL_GPIO_WritePin(DIODE_4_GPIO_Port, DIODE_4_Pin, GPIO_PIN_SET); break;
+	    case 4: HAL_GPIO_WritePin(DIODE_5_GPIO_Port, DIODE_5_Pin, GPIO_PIN_SET); break;
+	    default: break;
+	  }
 
 
+	  HAL_ADC_Start(&hadc1);
 
-
-
-	//	 --------------- LAB 1 ---------------
-	//	  for(int i = 10; i < 100; ++i) {
-	//		  GPIOA->ODR |= 1 << 5;
-	//		  HAL_Delay(i);
-	//
-	//		  GPIOA->BSRR |= 1 << 21;
-	//		  HAL_Delay(i);
-	//
-	//		  if(i == 99) {
-	//			  i = 10;
-	//		  }
-	//	  }
-
-	// Za pomocą HAL
-	//	  for(int i = 10; i < 100; ++i) {
-	//		  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, GPIO_PIN_SET);
-	//		  HAL_Delay(i);
-	//
-	//		  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, GPIO_PIN_RESET);
-	//		  HAL_Delay(i);
-	//
-	//		  if(i == 99) {
-	//			  i = 10;
-	//		  }
-	//	  }
-	//	  --------------- LAB 1 ---------------
 
     /* USER CODE END WHILE */
 
@@ -273,6 +220,27 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+
+// NADPISANIE FUKNCJI KTÓRE ZDEFINIONWNE SĄ PUSTE
+int __io_putchar(int ch) {
+	HAL_UART_Transmit(&huart2, (uint8_t*)&ch, 1, 100);
+	return 1;
+}
+
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
+	if(htim->Instance == TIM1){
+		HAL_GPIO_TogglePin(GREEN_LED_GPIO_Port, GREEN_LED_Pin);
+		cpm = incrementedVariable;
+		incrementedVariable = 0;
+	}
+}
+
+void HAL_GPIO_EXTI_Falling_Callback(uint16_t GPIO_Pin) {
+	if(GPIO_Pin == GPIO_PIN_13) {
+		incrementedVariable++;
+	}
+}
 
 /* USER CODE END 4 */
 
