@@ -90,10 +90,28 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
 
+  int diode_prev = 0;
+  int diode_pos = 0;
+  int last_operation = 1;
+//  HAL_GPIO_WritePin(DIODE_4_GPIO_Port, DIODE_4_Pin, GPIO_PIN_SET);
+
+  void resetAllDiodes() {
+	 HAL_GPIO_WritePin(DIODE_1_GPIO_Port, DIODE_1_Pin, GPIO_PIN_RESET);
+	 HAL_GPIO_WritePin(DIODE_2_GPIO_Port, DIODE_2_Pin, GPIO_PIN_RESET);
+	 HAL_GPIO_WritePin(DIODE_3_GPIO_Port, DIODE_3_Pin, GPIO_PIN_RESET);
+	 HAL_GPIO_WritePin(DIODE_4_GPIO_Port, DIODE_4_Pin, GPIO_PIN_RESET);
+	 HAL_GPIO_WritePin(DIODE_5_GPIO_Port, DIODE_5_Pin, GPIO_PIN_RESET);
+  }
+
+
+  //	  --------------- LAB 1 ---------------
   // Podłączenie zegara do portu GPIOA ( z manuala strona 151)
-  RCC->IOPENR |= 1 << 0; // Przesunięcie bitowe w lewo o zero miejsc
-  GPIOA->MODER |= 1 << 10;
-  GPIOA->MODER &= ~(1<<11);
+  // RCC->IOPENR |= 1 << 0; // Przesunięcie bitowe w lewo o zero miejsc
+  // GPIOA->MODER |= 1 << 10;
+  // GPIOA->MODER &= ~(1<<11);
+  //	  --------------- LAB 1 ---------------
+
+
 
 
   /* USER CODE END 2 */
@@ -103,17 +121,95 @@ int main(void)
   while (1)
   {
 
-	  for(int i = 10; i < 100; ++i) {
-		  GPIOA->ODR |= 1 << 5;
-		  HAL_Delay(i);
+//	  if(HAL_GPIO_ReadPin(BLUE_BUTTON_GPIO_Port, BLUE_BUTTON_Pin) == GPIO_PIN_RESET) {
+//		  HAL_GPIO_WritePin(GREEN_LED_GPIO_Port, GREEN_LED_Pin, GPIO_PIN_SET);
+//	  } else {
+//		  HAL_GPIO_WritePin(GREEN_LED_GPIO_Port, GREEN_LED_Pin, GPIO_PIN_RESET);
+//	  }
+	 if(HAL_GPIO_ReadPin(PLUS_BUTTON_GPIO_Port, PLUS_BUTTON_Pin) == GPIO_PIN_RESET) {
+		 if(last_operation != 1) {
+			 last_operation = 1;
+			 diode_prev = diode_pos;
+			 resetAllDiodes();
+			 diode_pos--;
+			 if(diode_pos < 0) {
+				 diode_pos = 4;
+			 }
+			 HAL_Delay(200);
+		 }
 
-		  GPIOA->BSRR |= 1 << 21;
-		  HAL_Delay(i);
+	 }
 
-		  if(i == 99) {
-			  i = 10;
-		  }
-	  }
+	 if(HAL_GPIO_ReadPin(MINUS_BUTTON_GPIO_Port, MINUS_BUTTON_Pin) == GPIO_PIN_RESET) {
+		 if(last_operation != 0) {
+			 last_operation = 0;
+			 diode_prev = diode_pos;
+			 resetAllDiodes();
+			 diode_pos++;
+			 if(diode_pos > 4) {
+				 diode_pos = 0;
+			 }
+			 HAL_Delay(200);
+		 }
+	 }
+
+
+	 if(HAL_GPIO_ReadPin(MINUS_BUTTON_GPIO_Port, MINUS_BUTTON_Pin) == GPIO_PIN_SET && HAL_GPIO_ReadPin(PLUS_BUTTON_GPIO_Port, PLUS_BUTTON_Pin) == GPIO_PIN_SET) {
+		 if(last_operation == 1) {
+			 diode_pos = diode_prev + 1;
+		 }
+		 if(last_operation == 0) {
+			 diode_pos = diode_prev - 1;
+		 }
+		 last_operation = -1;  
+
+		 if(diode_pos > 4) {
+							 diode_pos = 0;
+						 }
+		 if(diode_pos < 0) {
+							 diode_pos = 4;
+						 }
+		 switch(diode_pos) {
+			 case 0:
+				 HAL_GPIO_WritePin(DIODE_1_GPIO_Port, DIODE_1_Pin, GPIO_PIN_SET);
+				 break;
+			 case 1:
+				 HAL_GPIO_WritePin(DIODE_2_GPIO_Port, DIODE_2_Pin, GPIO_PIN_SET);
+				 break;
+			 case 2:
+				 HAL_GPIO_WritePin(DIODE_3_GPIO_Port, DIODE_3_Pin, GPIO_PIN_SET);
+				break;
+			 case 3:
+				 HAL_GPIO_WritePin(DIODE_4_GPIO_Port, DIODE_4_Pin, GPIO_PIN_SET);
+				break;
+			 case 4:
+				 HAL_GPIO_WritePin(DIODE_5_GPIO_Port, DIODE_5_Pin, GPIO_PIN_SET);
+				 break;
+			 default:
+				 resetAllDiodes();
+				 break;
+		 }
+	 }
+
+
+
+
+
+
+
+
+	//	 --------------- LAB 1 ---------------
+	//	  for(int i = 10; i < 100; ++i) {
+	//		  GPIOA->ODR |= 1 << 5;
+	//		  HAL_Delay(i);
+	//
+	//		  GPIOA->BSRR |= 1 << 21;
+	//		  HAL_Delay(i);
+	//
+	//		  if(i == 99) {
+	//			  i = 10;
+	//		  }
+	//	  }
 
 	// Za pomocą HAL
 	//	  for(int i = 10; i < 100; ++i) {
@@ -127,6 +223,7 @@ int main(void)
 	//			  i = 10;
 	//		  }
 	//	  }
+	//	  --------------- LAB 1 ---------------
 
     /* USER CODE END WHILE */
 

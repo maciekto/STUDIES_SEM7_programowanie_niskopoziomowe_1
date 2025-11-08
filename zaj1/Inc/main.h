@@ -57,12 +57,26 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define BLUE_BUTTON_Pin GPIO_PIN_13
+#define BLUE_BUTTON_GPIO_Port GPIOC
 #define MCO_Pin GPIO_PIN_0
 #define MCO_GPIO_Port GPIOF
+#define GREEN_LED_Pin GPIO_PIN_5
+#define GREEN_LED_GPIO_Port GPIOA
+#define DIODE_5_Pin GPIO_PIN_14
+#define DIODE_5_GPIO_Port GPIOB
+#define DIODE_1_Pin GPIO_PIN_10
+#define DIODE_1_GPIO_Port GPIOA
 #define TMS_Pin GPIO_PIN_13
 #define TMS_GPIO_Port GPIOA
 #define TCK_Pin GPIO_PIN_14
 #define TCK_GPIO_Port GPIOA
+#define DIODE_2_Pin GPIO_PIN_3
+#define DIODE_2_GPIO_Port GPIOB
+#define DIODE_4_Pin GPIO_PIN_4
+#define DIODE_4_GPIO_Port GPIOB
+#define DIODE_3_Pin GPIO_PIN_5
+#define DIODE_3_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 

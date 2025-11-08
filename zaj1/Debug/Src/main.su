@@ -1,3 +1,4 @@
-../Src/main.c:65:5:main	16	static
-../Src/main.c:142:6:SystemClock_Config	88	static
-../Src/main.c:186:6:Error_Handler	8	static,ignoring_inline_asm
+../Src/main.c:98:8:resetAllDiodes	16	static
+../Src/main.c:65:5:main	24	static
+../Src/main.c:239:6:SystemClock_Config	88	static
+../Src/main.c:283:6:Error_Handler	8	static,ignoring_inline_asm
