@@ -1,0 +1,3 @@
+ST32CUBEMX - konfiguracja hardware
+ST32CUBEIDE - ide na bazie eclipse.
+W katalogu głównym mam dokumentację do st.
